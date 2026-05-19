@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OTA Publisher</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f0f2ff;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(5, 31, 199, 0.10);
+      padding: 40px 44px;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+
+    .header-icon {
+      width: 44px;
+      height: 44px;
+      background: #051FC7;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .header-icon svg { color: #fff; }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #051FC7;
+    }
+
+    h1 span {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: #44475A;
+      margin-top: 2px;
+    }
+
+    .field { margin-bottom: 20px; }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #44475A;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    label .req { color: #BA1A1A; margin-left: 2px; }
+
+    select, input[type="text"], input[type="number"], textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid #C4C6D0;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      color: #0D0F1C;
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: #051FC7;
+    }
+
+    textarea { resize: vertical; min-height: 72px; }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    .file-area {
+      border: 2px dashed #C4C6D0;
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      position: relative;
+    }
+
+    .file-area:hover, .file-area.drag { border-color: #051FC7; background: #f0f2ff; }
+
+    .file-area input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .file-icon { font-size: 2rem; margin-bottom: 6px; }
+    .file-hint { font-size: 0.85rem; color: #44475A; }
+    .file-name { font-size: 0.9rem; color: #051FC7; font-weight: 600; margin-top: 4px; display: none; }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      background: #051FC7;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .btn:hover { background: #0a2fd4; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .status { margin-top: 20px; border-radius: 10px; padding: 16px; font-size: 0.9rem; display: none; }
+    .status.loading { background: #E8EAFF; color: #051FC7; display: flex; align-items: center; gap: 10px; }
+    .status.success { background: #e6f4ea; color: #1a6e31; display: block; }
+    .status.error   { background: #fdecea; color: #BA1A1A; display: block; }
+
+    .spinner {
+      width: 18px; height: 18px;
+      border: 3px solid #D6DCFF;
+      border-top-color: #051FC7;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .success-link {
+      display: inline-block;
+      margin-top: 8px;
+      color: #1a6e31;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+
+    .steps { list-style: none; margin-top: 6px; }
+    .steps li { padding: 3px 0; display: flex; align-items: center; gap: 8px; }
+    .steps li::before { content: "•"; color: #051FC7; font-weight: 700; }
+    .steps li.done::before { content: "✓"; color: #1a6e31; }
+    .steps li.active::before { content: "⏳"; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div class="header-icon">
+        <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+        </svg>
+      </div>
+      <h1>OTA Publisher <span>LIT Solutions — publicar nova versão</span></h1>
+    </div>
+
+    <form id="form">
+      <div class="field">
+        <label>Aplicativo <span class="req">*</span></label>
+        <select id="appName" name="appName" required>
+          <option value="">Selecione...</option>
+          <option value="Menu Automático">Menu Automático</option>
+          <option value="Entrada Transporte">Entrada Transporte</option>
+          <option value="Entrada Fornecimento">Entrada Fornecimento</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>VersionCode <span class="req">*</span></label>
+          <input type="number" id="versionCode" name="versionCode" min="1" placeholder="ex: 3" required />
+        </div>
+        <div class="field">
+          <label>VersionName <span class="req">*</span></label>
+          <input type="text" id="versionName" name="versionName" placeholder="ex: 1.2" required />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>APK <span class="req">*</span></label>
+        <div class="file-area" id="fileArea">
+          <input type="file" id="apkFile" name="apk" accept=".apk" required />
+          <div class="file-icon">📦</div>
+          <div class="file-hint">Clique ou arraste o arquivo <strong>.apk</strong></div>
+          <div class="file-name" id="fileName"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Notas da versão</label>
+        <textarea id="releaseNotes" name="releaseNotes" placeholder="Descreva as mudanças desta versão..."></textarea>
+      </div>
+
+      <button type="submit" class="btn" id="btnPublish">Publicar</button>
+    </form>
+
+    <div class="status loading" id="statusLoading">
+      <div class="spinner"></div>
+      <div>
+        <strong>Publicando...</strong>
+        <ul class="steps" id="steps">
+          <li id="step1">Criando GitHub Release</li>
+          <li id="step2">Fazendo upload do APK</li>
+          <li id="step3">Atualizando version.json</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="status success" id="statusSuccess"></div>
+    <div class="status error"   id="statusError"></div>
+  </div>
+
+  <script>
+    const appData = {{ apps | tojson }};
+
+    // Auto-preenche os campos ao selecionar o app (apenas informativo, não há campos ocultos)
+    document.getElementById("appName").addEventListener("change", function () {
+      const info = appData[this.value];
+      // Sugestão visual no placeholder do versionCode baseado no app selecionado
+    });
+
+    // Atualiza o nome do arquivo selecionado
+    document.getElementById("apkFile").addEventListener("change", function () {
+      const name = this.files[0]?.name;
+      const label = document.getElementById("fileName");
+      if (name) {
+        label.textContent = name;
+        label.style.display = "block";
+      }
+    });
+
+    // Drag & drop visual
+    const fileArea = document.getElementById("fileArea");
+    fileArea.addEventListener("dragover", e => { e.preventDefault(); fileArea.classList.add("drag"); });
+    fileArea.addEventListener("dragleave", () => fileArea.classList.remove("drag"));
+    fileArea.addEventListener("drop", e => {
+      e.preventDefault();
+      fileArea.classList.remove("drag");
+      const input = document.getElementById("apkFile");
+      if (e.dataTransfer.files.length) {
+        input.files = e.dataTransfer.files;
+        input.dispatchEvent(new Event("change"));
+      }
+    });
+
+    // Submissão do formulário
+    document.getElementById("form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      resetStatus();
+
+      const btn = document.getElementById("btnPublish");
+      btn.disabled = true;
+      document.getElementById("statusLoading").style.display = "flex";
+
+      // Simula progresso dos steps durante o upload
+      stepActive("step1");
+      const progressTimer = setTimeout(() => { stepDone("step1"); stepActive("step2"); }, 1500);
+      const progressTimer2 = setTimeout(() => { stepDone("step2"); stepActive("step3"); }, 4000);
+
+      const formData = new FormData(this);
+
+      try {
+        const resp = await fetch("/publish", { method: "POST", body: formData });
+        const data = await resp.json();
+
+        clearTimeout(progressTimer);
+        clearTimeout(progressTimer2);
+        document.getElementById("statusLoading").style.display = "none";
+
+        if (data.ok) {
+          stepDone("step1"); stepDone("step2"); stepDone("step3");
+          const el = document.getElementById("statusSuccess");
+          el.innerHTML = `
+            <strong>✓ Publicado com sucesso!</strong><br>
+            Versão <strong>v${data.versionName}</strong> (versionCode ${data.versionCode}) disponível para os dispositivos.<br>
+            <a class="success-link" href="${data.releaseUrl}" target="_blank">Ver release no GitHub →</a>
+          `;
+          el.style.display = "block";
+        } else {
+          const el = document.getElementById("statusError");
+          el.textContent = "Erro: " + data.erro;
+          el.style.display = "block";
+        }
+      } catch (err) {
+        clearTimeout(progressTimer);
+        clearTimeout(progressTimer2);
+        document.getElementById("statusLoading").style.display = "none";
+        const el = document.getElementById("statusError");
+        el.textContent = "Erro inesperado: " + err.message;
+        el.style.display = "block";
+      }
+
+      btn.disabled = false;
+    });
+
+    function resetStatus() {
+      ["statusLoading", "statusSuccess", "statusError"].forEach(id => {
+        document.getElementById(id).style.display = "none";
+      });
+      ["step1", "step2", "step3"].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.remove("done", "active");
+      });
+    }
+
+    function stepActive(id) { document.getElementById(id).classList.add("active"); }
+    function stepDone(id) {
+      const el = document.getElementById(id);
+      el.classList.remove("active");
+      el.classList.add("done");
+    }
+  </script>
+</body>
+</html>
